@@ -63,8 +63,13 @@ def summarise_results(results: List[BacktestResult], print_output: bool = True) 
     for result in results:
         if not result.activity_logs:
             continue
-        # Last activity log row's last column is cumulative P&L for the day
-        pnl = float(result.activity_logs[-1].columns[-1])
+        # Sum P&L across all products at the last timestamp
+        last_timestamp = result.activity_logs[-1].timestamp
+        pnl = 0.0
+        for row in reversed(result.activity_logs):
+            if row.timestamp != last_timestamp:
+                break
+            pnl += float(row.columns[-1])
         total += pnl
         if print_output:
             print(f"  Round {result.round_num}, Day {result.day_num}: {pnl:>12,.2f}")
@@ -106,7 +111,7 @@ def run_days(
                 file_reader=file_reader,
                 round_num=round_num,
                 day_num=day,
-                print_output=False,
+                print_output=True,
                 trade_matching_mode=match_mode,
                 no_names=True,
                 show_progress_bar=True,
